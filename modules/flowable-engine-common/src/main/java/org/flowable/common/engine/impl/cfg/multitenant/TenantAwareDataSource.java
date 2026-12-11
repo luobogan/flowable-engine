@@ -61,7 +61,7 @@ public class TenantAwareDataSource implements DataSource {
         return getCurrentDataSource().getConnection(username, password);
     }
 
-    protected DataSource getCurrentDataSource() {
+    public DataSource getCurrentDataSource() {
         String tenantId = tenantInfoHolder.getCurrentTenantId();
         DataSource dataSource = dataSources.get(tenantId);
         if (dataSource == null) {

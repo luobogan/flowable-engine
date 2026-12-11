@@ -13,6 +13,7 @@
 
 package org.flowable.common.engine.impl.db;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -23,8 +24,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import javax.sql.DataSource;
+
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.flowable.common.engine.api.FlowableException;
+import org.flowable.common.engine.impl.cfg.multitenant.TenantAwareDataSource;
 import org.flowable.common.engine.impl.context.Context;
 import org.flowable.common.engine.impl.interceptor.CommandContext;
 import org.flowable.common.engine.impl.interceptor.Session;
@@ -102,6 +106,19 @@ public class DbSqlSessionFactory implements SessionFactory {
     }
 
     protected DbSqlSession createDbSqlSession() {
+        // BLADE-PATCH BEGIN: multi-schema tenant-aware connection binding
+        DataSource dataSource = sqlSessionFactory == null ? null
+            : sqlSessionFactory.getConfiguration().getEnvironment().getDataSource();
+        if (dataSource instanceof TenantAwareDataSource) {
+            try {
+                Connection connection = ((TenantAwareDataSource) dataSource).getCurrentDataSource().getConnection();
+                return new DbSqlSession(this, Context.getCommandContext().getSession(EntityCache.class),
+                    connection, getDatabaseCatalog(), getDatabaseSchema());
+            } catch (SQLException e) {
+                throw new FlowableException("Could not resolve datasource for current tenant", e);
+            }
+        }
+        // BLADE-PATCH END
         return new DbSqlSession(this, Context.getCommandContext().getSession(EntityCache.class));
     }
 
